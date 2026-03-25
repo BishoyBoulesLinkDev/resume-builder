@@ -1,5 +1,7 @@
-import { useEffect, useState, useCallback } from 'react'
+import { useEffect, useState, useCallback, useRef } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
+import html2canvas from 'html2canvas'
+import jsPDF from 'jspdf'
 import { resumeApi } from '../api/resumeApi'
 import { Resume, defaultResume } from '../types/resume'
 import ResumePreview from '../components/ResumePreview'
@@ -16,6 +18,8 @@ export default function Editor() {
   const [loading, setLoading] = useState(true)
   const [saveStatus, setSaveStatus] = useState<SaveStatus>('idle')
   const [activeTab, setActiveTab] = useState<'edit' | 'preview'>('edit')
+  const [downloading, setDownloading] = useState(false)
+  const previewRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
     if (id) {
@@ -38,6 +42,26 @@ export default function Editor() {
       setTimeout(() => setSaveStatus('idle'), 3000)
     }
   }, [id, resume])
+
+  const handleDownload = useCallback(async () => {
+    if (!previewRef.current) return
+    setDownloading(true)
+    try {
+      const canvas = await html2canvas(previewRef.current, {
+        scale: 2,
+        useCORS: true,
+        backgroundColor: '#ffffff',
+      })
+      const imgData = canvas.toDataURL('image/png')
+      const pdf = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' })
+      const pdfWidth = pdf.internal.pageSize.getWidth()
+      const pdfHeight = (canvas.height * pdfWidth) / canvas.width
+      pdf.addImage(imgData, 'PNG', 0, 0, pdfWidth, pdfHeight)
+      pdf.save(`${resume.name || 'resume'}.pdf`)
+    } finally {
+      setDownloading(false)
+    }
+  }, [resume.name])
 
   const update = (field: keyof Resume) => (value: Resume[keyof Resume]) =>
     setResume(prev => ({ ...prev, [field]: value }))
@@ -90,6 +114,21 @@ export default function Editor() {
               className={`px-3 py-1 text-sm rounded-md font-medium transition-colors ${activeTab === 'preview' ? 'bg-white shadow text-gray-900' : 'text-gray-500'}`}
             >Preview</button>
           </div>
+          <button
+            onClick={handleDownload}
+            disabled={downloading}
+            className="flex items-center gap-2 px-4 py-2 bg-emerald-600 text-white rounded-lg hover:bg-emerald-700 transition-colors font-medium disabled:opacity-60 disabled:cursor-not-allowed"
+          >
+            {downloading ? (
+              <span className="inline-block w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
+            ) : (
+              <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2}
+                  d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+              </svg>
+            )}
+            {downloading ? 'Generating...' : 'Download PDF'}
+          </button>
           <button
             onClick={handleSave}
             disabled={saveStatus === 'saving'}
@@ -222,7 +261,7 @@ export default function Editor() {
         <div className={`flex-1 overflow-auto p-6 md:p-10 ${activeTab === 'edit' ? 'hidden md:block' : ''}`}>
           <div className="max-w-3xl mx-auto">
             <p className="text-xs text-gray-400 text-center mb-4 uppercase tracking-widest">Live Preview</p>
-            <ResumePreview resume={resume} />
+            <ResumePreview ref={previewRef} resume={resume} />
           </div>
         </div>
       </div>

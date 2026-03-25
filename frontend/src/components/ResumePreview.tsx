@@ -1,3 +1,4 @@
+import { forwardRef } from 'react'
 import { Resume } from '../types/resume'
 
 interface ResumePreviewProps {
@@ -19,14 +20,14 @@ function getLuminance(hex: string) {
   return (0.299 * r + 0.587 * g + 0.114 * b) / 255
 }
 
-export default function ResumePreview({ resume }: ResumePreviewProps) {
+const ResumePreview = forwardRef<HTMLDivElement, ResumePreviewProps>(function ResumePreview({ resume }, ref) {
   const color = resume.colorIdentity || '#3B82F6'
   const textOnColor = getLuminance(color) > 0.5 ? '#1a1a1a' : '#ffffff'
   const { r, g, b } = hexToRgb(color)
   const lightBg = `rgba(${r},${g},${b},0.08)`
 
   return (
-    <div className="bg-white shadow-2xl rounded-lg overflow-hidden" style={{ fontFamily: 'Georgia, serif', minHeight: '842px' }}>
+    <div ref={ref} className="bg-white shadow-2xl rounded-lg overflow-hidden" style={{ fontFamily: 'Georgia, serif', minHeight: '842px' }}>
       {/* Header */}
       <div className="flex items-center gap-6 p-8" style={{ backgroundColor: color }}>
         {/* Photo */}
@@ -165,4 +166,6 @@ export default function ResumePreview({ resume }: ResumePreviewProps) {
       </div>
     </div>
   )
-}
+})
+
+export default ResumePreview
