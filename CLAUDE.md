@@ -91,3 +91,4 @@ Resume {
 |---|---|
 | 2026-03-25 | Initial build — backend + frontend scaffolded and running |
 | 2026-03-25 | Fixed Lombok incompatibility with Java 25 (replaced with explicit getters/setters) |
+| 2026-03-25 | Added PDF download — html2canvas + jspdf; Download PDF button in Editor topbar |
